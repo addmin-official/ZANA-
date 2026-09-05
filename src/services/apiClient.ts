@@ -73,6 +73,41 @@ export const ZanaApiClient = {
     }
   },
 
+  async getAssessmentNextQuestion(
+    state: AssessmentState | Omit<AssessmentState, "id">,
+    profile: StudentProfile,
+    token?: string
+  ): Promise<AssessmentResponse> {
+    const requestUrl = getApiUrl("/api/assessment/next");
+    const requestHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (token) requestHeaders.Authorization = `Bearer ${token}`;
+
+    const response = await fetch(requestUrl, {
+      method: "POST",
+      headers: requestHeaders,
+      body: JSON.stringify({ state, profile }),
+    });
+
+    const raw = await response.text();
+
+    let data: any = {};
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(
+        `Assessment API returned non-JSON response (HTTP ${response.status})`
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.error || "Failed to get next assessment question");
+    }
+
+    return data as AssessmentResponse;
+  },
+
   async submitAssessment(assessment: { question: string; answer: string; studentId?: string; level?: string; }, token?: string): Promise<AssessmentResponse> {
     const requestUrl = getApiUrl("/api/assessment");
     const requestHeaders: Record<string, string> = { "Content-Type": "application/json" };
@@ -90,6 +125,41 @@ export const ZanaApiClient = {
     }
 
     return await response.json();
+  },
+
+  async getParentReport(
+    profile: StudentProfile,
+    stats: any,
+    token?: string
+  ): Promise<ReportResponse> {
+    const requestUrl = getApiUrl("/api/reports/parent");
+    const requestHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (token) requestHeaders.Authorization = `Bearer ${token}`;
+
+    const response = await fetch(requestUrl, {
+      method: "POST",
+      headers: requestHeaders,
+      body: JSON.stringify({ profile, stats }),
+    });
+
+    const raw = await response.text();
+
+    let data: any = {};
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(
+        `Parent report API returned non-JSON response (HTTP ${response.status})`
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.error || "Failed to generate parent report");
+    }
+
+    return data as ReportResponse;
   },
 
   async getProgressReport(studentId: string, token?: string): Promise<ReportResponse> {
